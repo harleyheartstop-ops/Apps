@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10223a">
+<title>Unit Inspector</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a field tool: fast, big targets, one hand on the phone, nothing cute
+   IDEA: the clipboard inspection form, rebuilt so photos and signatures live with each line
+   PICTURE: the room checklist itself, with condition buttons as the main surface
+   COLOUR and TYPE: ink #10223a band, sky #4fb3e8 support, orange #ff7a1a for damage and the primary action; Outfit + Inter
+   LAYOUT: top bar, one column, sticky room tabs while editing; the report is a print-ready page */
+:root{color-scheme:light dark;--bg:light-dark(#f6f9fc,#0b1726);--card:light-dark(#fff,#10223a);--ink:light-dark(#10223a,#e8f1fa);--mut:light-dark(#53667c,#9fb6cc);--line:light-dark(#d8e4ee,#24405e);--sky:#4fb3e8;--or:#ff7a1a;--ok:light-dark(#1f8a57,#4fd18f);--warn:light-dark(#b7791f,#f2c14e);--bad:light-dark(#c2341b,#ff8a70)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;margin:0;line-height:1.1}
+.bar{background:#10223a;color:#eaf5ff;padding:calc(env(safe-area-inset-top) + 14px) 16px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+.bar h1{font-size:22px;flex:1}
+.bar button{min-height:44px;min-width:44px;border-radius:10px;border:1px solid #2c4a6a;background:transparent;color:#eaf5ff;font:600 15px Inter,sans-serif;padding:0 12px;cursor:pointer}
+main{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.btn{min-height:48px;border:0;border-radius:12px;background:var(--or);color:#1b0d00;font:700 17px Outfit,sans-serif;padding:0 18px;cursor:pointer}
+.btn.alt{background:var(--card);color:var(--ink);border:1.5px solid var(--line);font-weight:600}
+.btn.full{width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+label{display:grid;gap:4px;font-weight:600;font-size:14px;color:var(--mut)}
+input,select,textarea{min-height:46px;font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;width:100%}
+textarea{min-height:70px;resize:vertical}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.list button.item{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;color:var(--ink);cursor:pointer;font:inherit}
+.item b{font-family:Outfit,sans-serif;font-size:18px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:color-mix(in srgb,var(--sky) 20%,transparent);margin-left:6px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 0 10px;position:sticky;top:72px;background:var(--bg);z-index:4;scroll-snap-type:x mandatory}
+.tab{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer;scroll-snap-align:start}
+.tab[aria-pressed=true]{background:#10223a;color:#fff;border-color:#10223a}
+.tab .n{color:var(--bad);margin-left:4px}
+.line{border-top:1px solid var(--line);padding:12px 0}
+.line:first-of-type{border-top:0}
+.lh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.lh b{font-size:16px}
+.cond{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.cond button{min-height:40px;padding:0 12px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer}
+.cond button[aria-pressed=true][data-c=Good]{background:var(--ok);border-color:var(--ok);color:#fff}
+.cond button[aria-pressed=true][data-c=Fair]{background:var(--warn);border-color:var(--warn);color:#1b1200}
+.cond button[aria-pressed=true][data-c=Poor],.cond button[aria-pressed=true][data-c=Damaged]{background:var(--bad);border-color:var(--bad);color:#fff}
+.cond button[aria-pressed=true][data-c="N/A"]{background:var(--mut);color:#fff}
+.extra{display:grid;gap:8px;margin-top:8px}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap}
+.thumbs figure{margin:0;position:relative}
+.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:8px;display:block}
+.thumbs button{position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;border:0;background:var(--bad);color:#fff;font-weight:700;cursor:pointer}
+.cam{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:9px;border:1.5px dashed var(--line);color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer}
+.cam input{display:none}
+.prev{font-size:13px;color:var(--mut)}
+.prev.changed{color:var(--bad);font-weight:600}
+canvas.sig{width:100%;height:150px;background:#fff;border:1.5px solid var(--line);border-radius:10px;touch-action:none}
+.muted{color:var(--mut);font-size:14px}
+.empty{text-align:center;padding:40px 10px;color:var(--mut)}
+/* report */
+.report{background:#fff;color:#111;padding:24px;border-radius:12px;font-size:13px}
+.report h2{font-size:22px}.report h3{font-size:16px;margin:18px 0 6px;border-bottom:2px solid #10223a;padding-bottom:4px}
+.report table{width:100%;border-collapse:collapse;table-layout:fixed}.report th:first-child{width:38%}
+.report th,.report td{border-bottom:1px solid #ddd;padding:5px 4px;text-align:left;vertical-align:top}
+.report .ch{color:#c2341b;font-weight:700}
+.report .ph{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.report .ph img{width:120px;height:90px;object-fit:cover;border:1px solid #ccc}
+.report .sigs{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+.report .sigs img{width:100%;height:80px;object-fit:contain;border-bottom:1px solid #111}
+@media print{.bar,.noprint{display:none!important}main{padding:0;max-width:none}body{background:#fff}.report{padding:0;border-radius:0}.report h3{break-after:avoid}.report tr,.report .ph{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="bar"><button id="back" hidden aria-label="Back">‹</button><h1 id="title">Unit Inspector</h1><button id="act" hidden></button></div>
+<main id="app"></main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const COND=["Good","Fair","Poor","Damaged","N/A"];
+const RES={"Entry":["Door and lock","Walls","Floor","Lights and switches"],"Living room":["Walls","Ceiling","Floor or carpet","Windows and screens","Blinds","Lights and outlets"],"Kitchen":["Walls","Floor","Cabinets","Counters","Sink and faucet","Stove and oven","Range hood","Refrigerator","Dishwasher","Microwave","Lights and outlets"],"Bedroom 1":["Walls","Ceiling","Floor or carpet","Closet and doors","Windows and screens","Blinds","Lights and outlets"],"Bedroom 2":["Walls","Ceiling","Floor or carpet","Closet and doors","Windows and screens","Blinds","Lights and outlets"],"Bathroom":["Walls","Floor","Toilet","Sink and vanity","Tub or shower","Mirror","Exhaust fan","Lights and outlets"],"Laundry":["Washer","Dryer","Floor","Hookups"],"Exterior and yard":["Front door","Porch or deck","Yard","Garage or carport","Trash area"],"Safety":["Smoke detectors tested","CO detector tested","Fire extinguisher"]};
+const COM={"Entry and lobby":["Doors and locks","Walls","Floor","Signage"],"Office":["Walls","Ceiling tiles","Floor or carpet","Windows","Lights","Outlets and data"],"Restroom":["Toilet","Sink","Walls","Floor","Exhaust fan","Fixtures"],"Break room":["Sink","Counters","Appliances","Floor"],"Warehouse or shop":["Floor slab","Walls","Roll-up doors","Lighting","Electrical panel","HVAC"],"Exterior":["Parking","Landscaping","Roof visible","Building exterior","Signage"],"Safety":["Fire extinguishers","Exit signs","Sprinklers visible","Alarms"]};
+
+/* ---------- storage (IndexedDB, on this device only) ---------- */
+let db;
+const open=()=>new Promise((res,rej)=>{const r=indexedDB.open("inspector",1);r.onupgradeneeded=()=>r.result.createObjectStore("insp",{keyPath:"id"});r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)});
+const tx=(mode,fn)=>new Promise((res,rej)=>{const t=db.transaction("insp",mode);const st=t.objectStore("insp");const out=fn(st);t.oncomplete=()=>res(out&&out.result!==undefined?out.result:out);t.onerror=()=>rej(t.error)});
+const all=()=>tx("readonly",s=>s.getAll());
+const get=id=>tx("readonly",s=>s.get(id));
+const put=o=>tx("readwrite",s=>s.put(o));
+const del=id=>tx("readwrite",s=>s.delete(id));
+let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>put(cur).catch(()=>toast("Couldn't save. Storage may be full.")),300)};
+function toast(m){let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";t.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#10223a;color:#fff;padding:10px 16px;border-radius:10px;z-index:9;font-weight:600;max-width:90vw";document.body.append(t)}t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,2600)}
+
+/* ---------- photos: shrink before saving ---------- */
+async function shrink(file,max=1280){
+  const img=await createImageBitmap(file).catch(()=>null);if(!img)return file;
+  const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=img.width*k;c.height=img.height*k;
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  return await new Promise(r=>c.toBlob(b=>r(b||file),"image/jpeg",.78));
+}
+const urls=new Map();const url=b=>{if(!urls.has(b))urls.set(b,URL.createObjectURL(b));return urls.get(b)};
+
+/* ---------- views ---------- */
+let cur=null,room=0;
+const app=$("#app");
+function bar(t,back,act,actFn){$("#title").textContent=t;$("#back").hidden=!back;$("#back").onclick=back||null;$("#act").hidden=!act;$("#act").textContent=act||"";$("#act").onclick=actFn||null;}
+
+async function home(){
+  cur=null;bar("Unit Inspector",null,"Backup",backup);
+  const list=(await all()).sort((a,b)=>b.date.localeCompare(a.date));
+  app.innerHTML=`<button class="btn full" id="new">New inspection</button>
+  <p class="muted" style="margin:10px 2px 16px">Everything is saved on this phone only. Use Backup to keep a copy.</p>
+  <div class="list">${list.length?list.map(i=>`<button class="item" data-id="${i.id}"><b>${esc(i.property||"Untitled")}${i.unit?` · ${esc(i.unit)}`:""}</b><span class="pill">${esc(i.type)}</span><div class="muted">${esc(i.date)}${i.tenant?` · ${esc(i.tenant)}`:""} · ${countIssues(i)} issue${countIssues(i)===1?"":"s"}</div></button>`).join(""):`<div class="empty">No inspections yet. Tap New inspection to start one.</div>`}</div>
+  <div class="card noprint"><h3>Restore a backup</h3><p class="muted">Pick a backup file you saved earlier.</p><input type="file" id="restore" accept="application/json"></div>`;
+  $("#new").onclick=newForm;
+  app.querySelectorAll(".item").forEach(b=>b.onclick=async()=>{cur=await get(b.dataset.id);room=0;edit()});
+  $("#restore").onchange=restore;
+}
+const countIssues=i=>i.rooms.reduce((n,r)=>n+r.items.filter(x=>x.c==="Poor"||x.c==="Damaged").length,0);
+
+async function newForm(){
+  bar("New inspection",home);
+  const list=await all();
+  const today=new Date().toISOString().slice(0,10);
+  app.innerHTML=`<form class="card" id="nf"><div class="grid2">
+   <label>Property<input name="property" required placeholder="Building or address"></label>
+   <label>Unit<input name="unit" placeholder="Unit, suite or space"></label>
+   <label>Type<select name="type"><option>Move-in</option><option>Move-out</option><option>Periodic</option></select></label>
+   <label>Date<input name="date" type="date" value="${today}"></label>
+   <label>Tenant name(s)<input name="tenant"></label>
+   <label>Inspected by<input name="by" value="${esc(localStorage.getItem("insp-by")||"")}"></label>
+   <label>Layout<select name="layout"><option value="res">Residential</option><option value="com">Commercial</option></select></label>
+   <label>Compare with move-in (optional)<select name="link"><option value="">None</option>${list.filter(i=>i.type==="Move-in").map(i=>`<option value="${i.id}">${esc(i.property)} ${esc(i.unit)} · ${esc(i.date)}</option>`).join("")}</select></label>
+  </div><button class="btn full" style="margin-top:14px">Start walking the unit</button></form>`;
+  $("#nf").onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
+    try{localStorage.setItem("insp-by",f.by)}catch(_){}
+    let rooms;
+    if(f.link){const m=await get(f.link);rooms=m.rooms.map(r=>({name:r.name,notes:"",items:r.items.map(x=>({n:x.n,c:"",note:"",photos:[]}))}))}
+    else{const T=f.layout==="com"?COM:RES;rooms=Object.entries(T).map(([name,items])=>({name,notes:"",items:items.map(n=>({n,c:"",note:"",photos:[]}))}))}
+    cur={id:uid(),...f,rooms,keys:{keys:"",remotes:"",meters:""},sig:{tenant:null,manager:null},created:Date.now()};
+    await put(cur);room=0;edit();};
+}
+
+let linked=null;
+async function edit(){
+  linked=cur.link?await get(cur.link):null;
+  bar(`${cur.property}${cur.unit?" · "+cur.unit:""}`,home,"Report",report);
+  const tabs=cur.rooms.map((r,i)=>`<button class="tab" data-i="${i}" aria-pressed="${i===room}">${esc(r.name)}${r.items.some(x=>x.c==="Poor"||x.c==="Damaged")?`<span class="n">●</span>`:""}</button>`).join("")+`<button class="tab" data-i="keys" aria-pressed="${room==="keys"}">Keys and sign</button>`;
+  app.innerHTML=`<div class="tabs" id="tabs">${tabs}</div><div id="pane"></div>`;
+  $("#tabs").onclick=e=>{const b=e.target.closest(".tab");if(!b)return;room=b.dataset.i==="keys"?"keys":+b.dataset.i;edit();scrollTo(0,0)};
+  $("#tabs .tab[aria-pressed=true]")?.scrollIntoView({inline:"center",block:"nearest"});
+  room==="keys"?keysPane():roomPane();
+}
+function prevOf(rname,iname){if(!linked)return null;const r=linked.rooms.find(x=>x.name===rname);const it=r&&r.items.find(x=>x.n===iname);return it||null}
+function roomPane(){
+  const r=cur.rooms[room];
+  $("#pane").innerHTML=`<div class="card">
+   <div class="lh"><h2>${esc(r.name)}</h2><button class="btn alt" id="allGood" style="min-height:40px">Mark rest Good</button></div>
+   ${r.items.map((it,k)=>{const p=prevOf(r.name,it.n);return `<div class="line" data-k="${k}">
+     <div class="lh"><b>${esc(it.n)}</b>${p&&p.c?`<span class="prev ${it.c&&p.c!==it.c?"changed":""}">Move-in: ${esc(p.c)}</span>`:""}</div>
+     <div class="cond">${COND.map(c=>`<button data-c="${c}" aria-pressed="${it.c===c}">${c}</button>`).join("")}</div>
+     <div class="extra">${(it.c&&it.c!=="Good"&&it.c!=="N/A")||it.note?`<input class="note" placeholder="What's wrong?" value="${esc(it.note)}">`:""}
+      <div class="thumbs">${it.photos.map((ph,j)=>`<figure><img src="${url(ph)}" alt=""><button data-del="${j}" aria-label="Remove photo">×</button></figure>`).join("")}
+      <label class="cam">+ Photo<input type="file" accept="image/*" capture="environment" multiple></label></div></div></div>`}).join("")}
+   <div class="line"><label>Room notes<textarea id="rnotes">${esc(r.notes)}</textarea></label></div>
+   <div class="row"><button class="btn alt" id="addItem">Add item</button><button class="btn alt" id="addRoom">Add room</button>${room<cur.rooms.length-1?`<button class="btn" id="next">Next room ›</button>`:`<button class="btn" id="toKeys">Keys and sign ›</button>`}</div></div>`;
+  const pane=$("#pane");
+  pane.querySelectorAll(".line[data-k]").forEach(el=>{const it=r.items[+el.dataset.k];
+    el.querySelector(".cond").onclick=e=>{const b=e.target.closest("button");if(!b)return;it.c=it.c===b.dataset.c?"":b.dataset.c;save();roomPane();};
+    const n=el.querySelector(".note");if(n)n.oninput=()=>{it.note=n.value;save()};
+    el.querySelector(".cam input").onchange=async e=>{for(const f of e.target.files)it.photos.push(await shrink(f));save();roomPane();};
+    el.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{it.photos.splice(+b.dataset.del,1);save();roomPane()});
+  });
+  $("#rnotes").oninput=e=>{r.notes=e.target.value;save()};
+  $("#allGood").onclick=()=>{r.items.forEach(x=>{if(!x.c)x.c="Good"});save();roomPane()};
+  $("#addItem").onclick=()=>inline("Item name",v=>{r.items.push({n:v,c:"",note:"",photos:[]});save();roomPane()});
+  $("#addRoom").onclick=()=>inline("Room name",v=>{cur.rooms.push({name:v,notes:"",items:["Walls","Floor","Lights and outlets"].map(n=>({n,c:"",note:"",photos:[]}))});room=cur.rooms.length-1;save();edit()});
+  const nx=$("#next");if(nx)nx.onclick=()=>{room++;edit();scrollTo(0,0)};
+  const tk=$("#toKeys");if(tk)tk.onclick=()=>{room="keys";edit();scrollTo(0,0)};
+}
+function inline(label,cb){const box=document.createElement("form");box.className="card";box.innerHTML=`<label>${label}<input required></label><div class="row" style="margin-top:10px"><button class="btn">Add</button><button type="button" class="btn alt">Cancel</button></div>`;
+  $("#pane").prepend(box);box.querySelector("input").focus();box.onsubmit=e=>{e.preventDefault();cb(box.querySelector("input").value.trim())};box.querySelector(".alt").onclick=()=>box.remove();scrollTo(0,0)}
+
+function keysPane(){
+  const k=cur.keys;
+  $("#pane").innerHTML=`<div class="card"><h2>Keys, meters and signatures</h2>
+   <div class="grid2" style="margin-top:12px"><label>Keys handed over<input id="kk" value="${esc(k.keys)}" placeholder="e.g. 2 door, 1 mailbox"></label><label>Remotes or fobs<input id="kr" value="${esc(k.remotes)}"></label></div>
+   <label style="margin-top:12px">Meter readings<textarea id="km" placeholder="Water, electric, gas">${esc(k.meters)}</textarea></label>
+   <label style="margin-top:12px">General notes<textarea id="kg">${esc(cur.general||"")}</textarea></label></div>
+   ${["tenant","manager"].map(w=>`<div class="card"><div class="lh"><h3>${w==="tenant"?"Tenant":"Manager"} signature</h3><button class="btn alt" data-clear="${w}" style="min-height:40px">Clear</button></div>
+   ${cur.sig[w]?`<img src="${cur.sig[w]}" alt="Signature" style="width:100%;height:150px;object-fit:contain;background:#fff;border-radius:10px;margin-top:8px">`:`<canvas class="sig" data-w="${w}" width="700" height="220" style="margin-top:8px"></canvas><button class="btn alt" data-save="${w}" style="margin-top:8px">Save signature</button>`}</div>`).join("")}
+   <button class="btn full" id="toReport">See the report</button>`;
+  const bind=(id,fn)=>$(id).oninput=e=>{fn(e.target.value);save()};
+  bind("#kk",v=>k.keys=v);bind("#kr",v=>k.remotes=v);bind("#km",v=>k.meters=v);bind("#kg",v=>cur.general=v);
+  document.querySelectorAll("canvas.sig").forEach(c=>{const g=c.getContext("2d");g.lineWidth=3;g.lineCap="round";g.strokeStyle="#111";let d=false;
+    const p=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+    c.onpointerdown=e=>{d=true;c.setPointerCapture(e.pointerId);g.beginPath();g.moveTo(...p(e))};c.onpointermove=e=>{if(!d)return;g.lineTo(...p(e));g.stroke()};c.onpointerup=()=>d=false;c._dirty=()=>true;});
+  document.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>{const c=document.querySelector(`canvas[data-w=${b.dataset.save}]`);cur.sig[b.dataset.save]=c.toDataURL("image/png");cur.sig[b.dataset.save+"At"]=new Date().toLocaleString();save();keysPane()});
+  document.querySelectorAll("[data-clear]").forEach(b=>b.onclick=()=>{cur.sig[b.dataset.clear]=null;save();keysPane()});
+  $("#toReport").onclick=report;
+}
+
+async function report(){
+  linked=cur.link?await get(cur.link):null;
+  bar("Report",()=>edit(),"Print / PDF",()=>window.print());
+  const issues=countIssues(cur);
+  app.innerHTML=`<div class="noprint card"><p class="muted" style="margin:0">Tap <b>Print / PDF</b>, then choose <b>Save as PDF</b> to keep or email the report.</p><div class="row" style="margin-top:10px"><button class="btn alt" id="delBtn">Delete inspection</button></div></div>
+  <article class="report"><h2>${esc(cur.type)} Inspection Report</h2>
+  <p><b>Property:</b> ${esc(cur.property)}${cur.unit?` &nbsp; <b>Unit:</b> ${esc(cur.unit)}`:""}<br><b>Date:</b> ${esc(cur.date)} &nbsp; <b>Tenant:</b> ${esc(cur.tenant)||"Not listed"} &nbsp; <b>Inspected by:</b> ${esc(cur.by)||"Not listed"}<br><b>Items marked Poor or Damaged:</b> ${issues}${linked?` &nbsp; <b>Compared with move-in of</b> ${esc(linked.date)}`:""}</p>
+  ${cur.rooms.map(r=>`<h3>${esc(r.name)}</h3><table><thead><tr><th>Item</th>${linked?"<th>Move-in</th>":""}<th>Condition</th><th>Notes</th></tr></thead><tbody>${r.items.map(it=>{const p=prevOf(r.name,it.n);const ch=p&&p.c&&it.c&&p.c!==it.c;return `<tr><td>${esc(it.n)}</td>${linked?`<td>${esc(p?.c||"")}</td>`:""}<td class="${ch||it.c==="Damaged"?"ch":""}">${esc(it.c||"Not checked")}</td><td>${esc(it.note)}</td></tr>${it.photos.length?`<tr><td colspan="${linked?4:3}"><div class="ph">${it.photos.map(ph=>`<img src="${url(ph)}" alt="">`).join("")}</div></td></tr>`:""}`}).join("")}</tbody></table>${r.notes?`<p><b>Notes:</b> ${esc(r.notes)}</p>`:""}`).join("")}
+  <h3>Keys and meters</h3><p><b>Keys:</b> ${esc(cur.keys.keys)||"None listed"} &nbsp; <b>Remotes:</b> ${esc(cur.keys.remotes)||"None listed"}<br><b>Meters:</b> ${esc(cur.keys.meters)||"None listed"}</p>${cur.general?`<p><b>General notes:</b> ${esc(cur.general)}</p>`:""}
+  <div class="sigs">${["tenant","manager"].map(w=>`<div>${cur.sig[w]?`<img src="${cur.sig[w]}" alt="">`:`<div style="height:80px;border-bottom:1px solid #111"></div>`}<div>${w==="tenant"?"Tenant":"Manager"} signature${cur.sig[w+"At"]?`, ${esc(cur.sig[w+"At"])}`:""}</div></div>`).join("")}</div>
+  <p style="margin-top:16px;color:#555">By signing, both parties agree this report reflects the condition of the unit on the date above.</p></article>`;
+  $("#delBtn").onclick=async e=>{if(e.target.dataset.sure){await del(cur.id);toast("Inspection deleted");home()}else{e.target.dataset.sure=1;e.target.textContent="Tap again to delete for good"}};
+}
+
+/* ---------- backup and restore ---------- */
+const b64=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});
+async function backup(){
+  const list=await all();
+  for(const i of list)for(const r of i.rooms)for(const it of r.items)it.photos=await Promise.all(it.photos.map(b64));
+  const blob=new Blob([JSON.stringify({app:"inspector",v:1,list})],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`inspections-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();toast("Backup saved to Downloads");
+}
+async function restore(e){
+  const f=e.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());let n=0;
+    for(const i of d.list){for(const r of i.rooms)for(const it of r.items)it.photos=await Promise.all(it.photos.map(s=>fetch(s).then(x=>x.blob())));await put(i);n++}
+    toast(`Restored ${n} inspection${n===1?"":"s"}`);home();}
+  catch(err){toast("That file isn't an inspection backup.")}
+}
+
+open().then(home).catch(()=>{app.innerHTML=`<div class="empty">This browser can't save data. Try Chrome.</div>`});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>

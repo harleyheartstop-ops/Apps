@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b1d14">
+<title>Reading Shelf</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cozy and a little proud, a reader's shelf rather than a spreadsheet
+   IDEA: a wooden bookshelf that fills up spine by spine toward the year's goal
+   PICTURE: the shelf itself, spines coloured by genre and sized by page count, with empty slots still to fill
+   COLOUR and TYPE: walnut #2b1d14 ground in both themes, paper #f5ecdf, forest #2f5d50, plum #6b3a5b, mustard #d9a441 accent; Fraunces + Work Sans
+   LAYOUT: progress figures over the shelf, add-book form, then stats and the monthly wrap-up card */
+:root{color-scheme:dark;--bg:#2b1d14;--wood:#4a3222;--wood2:#3a271a;--paper:#f5ecdf;--ink:#f5ecdf;--mut:#cdb9a3;--acc:#d9a441;--line:rgba(245,236,223,.18)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at 50% -10%,#4a3222,transparent 60%),var(--bg);color:var(--ink);font:16px/1.55 "Work Sans",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;margin:0;line-height:1.08}
+main{max-width:980px;margin:0 auto;padding:22px max(4vw,14px) 50px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.top h1{font-size:clamp(32px,6vw,48px)}
+.big{font:700 clamp(44px,9vw,72px)/1 Fraunces,serif;color:var(--acc)}
+.sub{color:var(--mut)}
+.pace{font-weight:600}
+.shelfwrap{margin-top:18px;background:linear-gradient(var(--wood2),var(--wood));border-radius:10px;padding:12px 12px 0;box-shadow:inset 0 2px 0 rgba(255,255,255,.06),0 20px 40px -20px #000}
+.shelf{display:flex;align-items:flex-end;gap:3px;min-height:150px;padding:0 6px;border-bottom:14px solid #6b4a32;margin-bottom:12px}
+.spine{width:22px;border-radius:3px 3px 1px 1px;position:relative;cursor:pointer;border:0;padding:0;box-shadow:inset -3px 0 0 rgba(0,0,0,.18),inset 2px 0 0 rgba(255,255,255,.12)}
+.spine span{position:absolute;inset:6px 2px;writing-mode:vertical-rl;transform:rotate(180deg);font:600 10px "Work Sans",sans-serif;color:rgba(255,255,255,.9);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.slot{width:22px;height:110px;border:1.5px dashed rgba(245,236,223,.18);border-radius:3px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--mut);padding:0 6px 12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.card{background:rgba(245,236,223,.05);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:18px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:620px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
+input,select{min-height:46px;font:16px "Work Sans",sans-serif;color:var(--ink);background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:10px;padding:0 12px;width:100%}
+select option{background:#3a271a}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{min-height:46px;padding:0 18px;border-radius:10px;border:0;background:var(--acc);color:#2b1d14;font:700 16px "Work Sans",sans-serif;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.stars button{background:none;border:0;font-size:26px;color:rgba(245,236,223,.3);cursor:pointer;min-width:36px;min-height:44px;padding:0}
+.stars button.on{color:var(--acc)}
+.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:140px;margin-top:10px}
+.bars div{background:var(--acc);border-radius:4px 4px 0 0;position:relative;min-height:2px}
+.bars div b{position:absolute;top:-20px;left:0;right:0;text-align:center;font-size:12px;color:var(--ink)}
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;font-size:11px;color:var(--mut);text-align:center;margin-top:4px}
+.gen{display:grid;gap:6px;margin-top:10px}
+.gen .r{display:grid;grid-template-columns:110px minmax(0,1fr) 30px;gap:8px;align-items:center;font-size:14px}
+.gen .b{height:12px;border-radius:6px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+th,td{text-align:left;padding:8px 4px;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:600;font-size:13px}
+td.n{text-align:right;white-space:nowrap}
+td button{background:none;border:0;color:var(--mut);cursor:pointer;min-height:36px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+#wrapCanvas{width:100%;max-width:270px;aspect-ratio:9/16;border-radius:12px;display:block;margin-top:10px;box-shadow:0 12px 30px -10px #000}
+.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:no-preference){.spine{transition:transform .2s}.spine:hover{transform:translateY(-6px)}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div><h1>Reading Shelf</h1><div class="sub" id="yearLine"></div></div>
+    <div style="text-align:right"><div class="big" id="count">0</div><div class="sub">of <input id="goalIn" type="number" min="1" aria-label="Yearly goal" style="width:84px;min-height:38px;display:inline-block;text-align:center"> books</div></div>
+  </div>
+  <div class="pace" id="pace"></div>
+  <div class="shelfwrap"><div id="shelves"></div><div class="legend" id="legend"></div></div>
+
+  <div class="card">
+    <h2 style="font-size:24px">Add a finished book</h2>
+    <form id="add" style="margin-top:12px">
+      <div class="grid">
+        <label style="grid-column:span 2">Title<input name="title" required></label>
+        <label>Author<input name="author"></label>
+        <label>Genre<select name="genre" id="genreSel"></select></label>
+        <label>Pages<input name="pages" type="number" min="1" inputmode="numeric"></label>
+        <label>Finished<input name="date" type="date" id="dateIn"></label>
+        <label>Format<select name="format"><option>Print</option><option>Ebook</option><option>Audio</option></select></label>
+      </div>
+      <div class="row" style="margin-top:10px"><span class="sub">Rating</span><div class="stars" id="stars"></div></div>
+      <button class="btn" style="margin-top:8px">Put it on the shelf</button>
+    </form>
+  </div>
+
+  <div class="two">
+    <div class="card"><h3>Books per month</h3><div class="bars" id="bars"></div><div class="months"></div></div>
+    <div class="card"><h3>By genre</h3><div class="gen" id="gen"></div><p class="sub" id="avg" style="margin-top:12px"></p></div>
+  </div>
+
+  <div class="two">
+    <div class="card"><h3>Monthly wrap-up</h3><p class="sub">A shareable card for TikTok or Instagram stories.</p>
+      <div class="row"><select id="wrapMonth" style="max-width:200px"></select><button class="btn" id="wrapSave">Save image</button></div>
+      <canvas id="wrapCanvas" width="1080" height="1920"></canvas></div>
+    <div class="card"><h3>This year's books</h3><div class="scroll"><table><thead><tr><th>Title</th><th>Genre</th><th class="n">Rating</th><th></th></tr></thead><tbody id="tbl"></tbody></table></div>
+      <div class="row" style="margin-top:14px"><button class="btn alt" id="exp">Back up my list</button><label class="btn alt" style="display:inline-flex;align-items:center;font-weight:600;color:var(--ink)">Restore<input type="file" id="imp" accept="application/json" hidden></label><select id="yearSel" style="max-width:120px"></select></div></div>
+  </div>
+  <p class="sub" style="text-align:center;margin-top:24px;font-size:14px">Your list is saved on this device. Back it up now and then.</p>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const GENRES=[["Literary fiction","#2f5d50"],["Thriller","#7a2e2e"],["Gothic and horror","#3b2a4a"],["Historical fiction","#8a5a2b"],["Memoir","#6b3a5b"],["Mystery","#2d4a6b"],["Fantasy","#4d6b2f"],["Romance","#a8456a"],["Nonfiction","#5b6470"],["Business","#2b5c7a"],["Other","#7d6a55"]];
+const COL=Object.fromEntries(GENRES);
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+let S={goal:75,books:[]};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem("shelf")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("shelf",JSON.stringify(S))}catch(e){}};
+let year=new Date().getFullYear(),rating=0,picked=false;
+$("genreSel").innerHTML=GENRES.map(g=>`<option>${g[0]}</option>`).join("");
+$("dateIn").value=new Date().toISOString().slice(0,10);
+document.querySelectorAll(".months").forEach(m=>m.innerHTML=MON.map(x=>`<span>${x}</span>`).join(""));
+const starsEl=$("stars");const drawStars=()=>starsEl.innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" class="${n<=rating?"on":""}" aria-label="${n} stars">★</button>`).join("");
+starsEl.onclick=e=>{const b=e.target.closest("button");if(!b)return;rating=+b.dataset.n===rating?0:+b.dataset.n;drawStars()};drawStars();
+
+const yb=()=>S.books.filter(b=>b.date&&+b.date.slice(0,4)===year).sort((a,b)=>a.date.localeCompare(b.date));
+function render(){
+  const list=yb();const n=list.length;
+  $("count").textContent=n;$("goalIn").value=S.goal;
+  $("yearLine").textContent=`${year} reading goal`;
+  const now=new Date();const start=new Date(year,0,1),end=new Date(year+1,0,1);
+  const frac=year<now.getFullYear()?1:year>now.getFullYear()?0:(now-start)/(end-start);
+  const target=Math.round(S.goal*frac);const diff=n-target;
+  $("pace").textContent=frac>=1?(n>=S.goal?`Goal reached with ${n-S.goal} to spare.`:`Finished ${S.goal-n} short of the goal.`):diff>=0?`On pace: ${diff} ahead of schedule. ${Math.max(0,S.goal-n)} to go.`:`${-diff} behind pace. About ${((S.goal-n)/Math.max(1,(end-now)/6048e5)).toFixed(1)} books a week gets you there.`;
+  // shelves: rows of 25
+  const items=list.map(b=>({b})).concat(Array.from({length:Math.max(0,S.goal-n)},()=>null));
+  const per=Math.max(8,Math.floor(($("shelves").clientWidth-12)/25));const rows=[];for(let i=0;i<items.length;i+=per)rows.push(items.slice(i,i+per));
+  $("shelves").innerHTML=rows.map(r=>`<div class="shelf">${r.map(x=>x?`<button class="spine" title="${esc(x.b.title)}" data-id="${x.b.id}" style="height:${Math.min(140,80+Math.round((+x.b.pages||300)/12))}px;background:${COL[x.b.genre]||COL.Other}"><span>${esc(x.b.title)}</span></button>`:`<div class="slot"></div>`).join("")}</div>`).join("");
+  const used=[...new Set(list.map(b=>b.genre))];
+  $("legend").innerHTML=used.map(g=>`<span><i style="background:${COL[g]||COL.Other}"></i>${esc(g)}</span>`).join("")||"Each book you add takes a slot on the shelf.";
+  // bars
+  const pm=MON.map((_,i)=>list.filter(b=>+b.date.slice(5,7)===i+1).length);const mx=Math.max(1,...pm);
+  $("bars").innerHTML=pm.map(v=>`<div style="height:${v/mx*100}%">${v?`<b>${v}</b>`:""}</div>`).join("");
+  // genres
+  const gc=used.map(g=>[g,list.filter(b=>b.genre===g).length]).sort((a,b)=>b[1]-a[1]);const gm=Math.max(1,...gc.map(x=>x[1]));
+  $("gen").innerHTML=gc.map(([g,c])=>`<div class="r"><span>${esc(g)}</span><div class="b" style="width:${c/gm*100}%;background:${COL[g]||COL.Other}"></div><span>${c}</span></div>`).join("")||`<p class="sub">Nothing yet.</p>`;
+  const rated=list.filter(b=>b.rating);const pages=list.reduce((s,b)=>s+(+b.pages||0),0);
+  $("avg").textContent=n?`${pages.toLocaleString()} pages read${rated.length?`, average rating ${(rated.reduce((s,b)=>s+b.rating,0)/rated.length).toFixed(1)} stars`:""}.`:"";
+  $("tbl").innerHTML=list.slice().reverse().map(b=>`<tr><td><b>${esc(b.title)}</b><div class="sub" style="font-size:13px">${esc(b.author)} · ${esc(b.date)}</div></td><td>${esc(b.genre)}</td><td class="n">${b.rating?"★".repeat(b.rating):""}</td><td><button data-del="${b.id}" aria-label="Remove">×</button></td></tr>`).join("")||`<tr><td colspan="4" class="sub">Add your first book above.</td></tr>`;
+  const ys=[...new Set(S.books.map(b=>+b.date.slice(0,4)).concat([new Date().getFullYear()]))].sort((a,b)=>b-a);
+  $("yearSel").innerHTML=ys.map(y=>`<option ${y===year?"selected":""}>${y}</option>`).join("");
+  const ms=MON.map((m,i)=>i).filter(i=>pm[i]>0);const curM=picked?$("wrapMonth").value:"";
+  $("wrapMonth").innerHTML=(ms.length?ms:[new Date().getMonth()]).map(i=>`<option value="${i}">${MON[i]} ${year}</option>`).join("");
+  if(curM&&[...$("wrapMonth").options].some(o=>o.value===curM))$("wrapMonth").value=curM;else if(ms.length)$("wrapMonth").value=ms[ms.length-1];
+  drawWrap();
+}
+$("add").onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
+  S.books.push({id:Date.now().toString(36),title:f.title.trim(),author:f.author.trim(),genre:f.genre,pages:f.pages,date:f.date||new Date().toISOString().slice(0,10),format:f.format,rating});
+  year=+((f.date||"").slice(0,4))||year;save();e.target.reset();$("dateIn").value=new Date().toISOString().slice(0,10);rating=0;drawStars();render();};
+$("tbl").onclick=e=>{const b=e.target.closest("[data-del]");if(!b)return;S.books=S.books.filter(x=>x.id!==b.dataset.del);save();render()};
+$("shelves").onclick=e=>{const b=e.target.closest(".spine");if(!b)return;const x=S.books.find(y=>y.id===b.dataset.id);if(x)b.title=`${x.title}${x.author?" by "+x.author:""}${x.rating?" · "+x.rating+" stars":""}`};
+$("goalIn").onchange=e=>{S.goal=Math.max(1,+e.target.value||75);save();render()};
+$("yearSel").onchange=e=>{year=+e.target.value;render()};
+$("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download=`reading-shelf-${new Date().toISOString().slice(0,10)}.json`;a.click()};
+$("imp").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.books))throw 0;S=d;save();render()}catch(err){alert("That file isn't a Reading Shelf backup.")}};
+
+/* wrap-up image */
+function drawWrap(){
+  const c=$("wrapCanvas"),g=c.getContext("2d");const m=+$("wrapMonth").value;const list=yb().filter(b=>+b.date.slice(5,7)===m+1);
+  g.fillStyle="#2b1d14";g.fillRect(0,0,1080,1920);
+  const gr=g.createRadialGradient(540,0,50,540,0,1200);gr.addColorStop(0,"#5a3d28");gr.addColorStop(1,"rgba(43,29,20,0)");g.fillStyle=gr;g.fillRect(0,0,1080,1920);
+  g.fillStyle="#d9a441";g.font="600 44px 'Work Sans',sans-serif";g.textAlign="center";g.fillText("MONTHLY WRAP-UP".split("").join(" "),540,170);
+  g.fillStyle="#f5ecdf";g.font="700 130px Fraunces,Georgia,serif";g.fillText(`${MON[m]} ${year}`,540,330);
+  g.font="700 300px Fraunces,Georgia,serif";g.fillStyle="#d9a441";g.fillText(String(list.length),540,640);
+  g.font="500 52px 'Work Sans',sans-serif";g.fillStyle="#cdb9a3";g.fillText(list.length===1?"book finished":"books finished",540,720);
+  // mini shelf
+  let x=140;const base=1000;g.fillStyle="#6b4a32";g.fillRect(100,base,880,24);
+  list.slice(0,16).forEach(b=>{const h=150+Math.min(150,(+b.pages||300)/6);g.fillStyle=COL[b.genre]||COL.Other;g.fillRect(x,base-h,44,h);g.fillStyle="rgba(255,255,255,.15)";g.fillRect(x+4,base-h,4,h);x+=50});
+  g.textAlign="left";let y=1110;
+  list.slice(0,9).forEach(b=>{g.fillStyle="#f5ecdf";g.font="600 44px 'Work Sans',sans-serif";let t=b.title;while(g.measureText(t).width>760&&t.length>4)t=t.slice(0,-2);if(t!==b.title)t+="…";g.fillText(t,130,y);
+    g.fillStyle="#d9a441";g.font="44px sans-serif";g.textAlign="right";g.fillText(b.rating?"★".repeat(b.rating):"",950,y);g.textAlign="left";y+=74});
+  if(list.length>9){g.fillStyle="#cdb9a3";g.font="italic 40px 'Work Sans',sans-serif";g.fillText(`+ ${list.length-9} more`,130,y)}
+  const yrN=yb().filter(b=>+b.date.slice(5,7)<=m+1).length;
+  g.textAlign="center";g.fillStyle="#cdb9a3";g.font="500 42px 'Work Sans',sans-serif";g.fillText(`${yrN} of ${S.goal} for the year`,540,1840);
+}
+$("wrapMonth").onchange=()=>{picked=true;drawWrap()};
+let rT;addEventListener("resize",()=>{clearTimeout(rT);rT=setTimeout(render,200)});
+$("wrapSave").onclick=()=>{$("wrapCanvas").toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`wrap-up-${MON[+$("wrapMonth").value]}-${year}.png`;a.click()},"image/png")};
+document.fonts&&document.fonts.ready.then(drawWrap);
+render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>

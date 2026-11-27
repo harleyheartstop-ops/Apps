@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1022">
+<title>My Sky</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: personal, candlelit, a little gothic, honest about what's math and what's poetry
+   IDEA: a private almanac for one person: her chart, her deck, today's sky against her birth sky
+   PICTURE: the card of the day face down, then the natal wheel with today's planets riding the outer ring
+   COLOUR and TYPE: aubergine #1b1022 night in both themes, dusty rose #e3a894, bone #f1e6d6, sage #9fb59a support; Cormorant SC + Cormorant Garamond
+   LAYOUT: name and big three on top, a tab row (Today, My Big Three, Chart, Spread), each view one column up to 1000px */
+:root{color-scheme:dark;--bg:#1b1022;--bg2:#24152d;--ink:#f1e6d6;--rose:#e3a894;--sage:#9fb59a;--mut:#bba8b4;--line:rgba(227,168,148,.35)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:18px/1.6 "Cormorant Garamond",Georgia,serif;overflow-x:clip;min-height:100vh;
+ background:radial-gradient(1px 1px at 12% 18%,#fff8 50%,transparent),radial-gradient(1px 1px at 78% 9%,#fff7 50%,transparent),radial-gradient(1.5px 1.5px at 62% 30%,#fff6 50%,transparent),radial-gradient(1px 1px at 30% 60%,#fff5 50%,transparent),radial-gradient(1px 1px at 88% 70%,#fff6 50%,transparent),radial-gradient(ellipse 80% 45% at 50% 0%,#3a1f45,transparent 70%),var(--bg)}
+h1,h2,h3{font-family:"Cormorant SC",Georgia,serif;font-weight:500;margin:0;line-height:1.05;text-wrap:balance}
+.top{text-align:center;padding:clamp(26px,5vw,52px) 16px 6px}
+.top h1{font-size:clamp(36px,6vw,52px);color:var(--rose)}
+.three{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 22px;margin-top:10px;font-size:19px}
+.three b{font-family:"Cormorant SC",serif;color:var(--rose);font-weight:700}
+.born{color:var(--mut);font-style:italic;font-size:15px;margin-top:6px}
+nav{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:20px auto 0;padding:0 12px;max-width:640px}
+nav a{min-height:44px;display:inline-flex;align-items:center;padding:0 16px;border-radius:22px;color:var(--ink);text-decoration:none;font:600 17px "Cormorant Garamond",serif;border:1px solid transparent}
+nav a[aria-current=page]{border-color:var(--rose);background:rgba(227,168,148,.12);color:var(--rose)}
+nav a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--rose);outline-offset:3px}
+main{max-width:1000px;margin:0 auto;padding:22px max(4vw,14px) 60px}
+section[hidden]{display:none}
+.lede{text-align:center;color:var(--mut);font-style:italic;max-width:56ch;margin:0 auto 18px}
+.dayrow{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:clamp(18px,4vw,40px);align-items:start}
+@media(max-width:700px){.dayrow{grid-template-columns:minmax(0,1fr);justify-items:center}}
+.card{width:min(100%,250px);aspect-ratio:5/7.6;perspective:1200px;background:none;border:0;padding:0;cursor:pointer;color:inherit}
+.inner{position:relative;width:100%;height:100%;transition:transform .9s cubic-bezier(.2,.7,.2,1);transform-style:preserve-3d}
+.card.open .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-shadow:0 18px 40px -12px #000,0 0 0 1px rgba(227,168,148,.5) inset}
+.front{transform:rotateY(180deg);background:linear-gradient(#f4ebdd,#e6d6c0)}
+.face svg{width:100%;height:100%;display:block}
+.rev .art{transform:rotate(180deg);transform-box:fill-box;transform-origin:center}
+.panel{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.panel h3{font-size:24px;color:var(--rose)}
+.small{font-size:15px;color:var(--mut)}
+.it{font-style:italic}
+.btn{min-height:48px;padding:0 20px;border-radius:10px;border:1px solid var(--rose);background:rgba(227,168,148,.16);color:var(--ink);font:600 18px "Cormorant Garamond",serif;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:wait}
+.reading{display:grid;gap:14px;margin-top:22px}
+.reading .theme{font:500 26px/1.25 "Cormorant SC",serif;color:var(--rose);text-align:center;text-wrap:balance}
+.rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:620px){.rgrid{grid-template-columns:minmax(0,1fr)}}
+.rgrid .panel h3{font-size:20px}
+.rgrid p{margin:6px 0 0}
+.do{border-color:var(--sage)}.do h3{color:var(--sage)}
+.asp{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.asp li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:baseline}
+.asp .g{font-size:19px;color:var(--rose);white-space:nowrap;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Apple Symbols",serif}
+.asp .d{font-size:16px}
+.wheelbox{max-width:560px;margin:0 auto}
+.wheelbox svg{width:100%;height:auto;display:block}
+table{width:100%;border-collapse:collapse;font-size:17px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 15px "Cormorant Garamond",serif;color:var(--mut)}
+td.n{text-align:right;white-space:nowrap}
+.sym{font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Apple Symbols",serif;color:var(--rose)}
+.big{display:grid;gap:22px}
+.bigcard{display:grid;grid-template-columns:120px minmax(0,1fr);gap:20px;align-items:start;padding:22px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.035)}
+@media(max-width:560px){.bigcard{grid-template-columns:minmax(0,1fr)}}
+.bigcard .glyph{width:120px;height:120px}
+.bigcard h2{font-size:clamp(30px,5vw,40px);color:var(--rose)}
+.bigcard .role{font-style:italic;color:var(--mut)}
+.bigcard ul{margin:10px 0 0;padding-left:20px}
+.bigcard li{margin:4px 0}
+.blend{padding:22px;border-radius:16px;border:1px solid var(--sage);background:rgba(159,181,154,.07)}
+.blend h2{color:var(--sage);font-size:30px}
+.spread{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,3vw,28px);margin-top:18px}
+@media(max-width:640px){.spread{grid-template-columns:minmax(0,1fr)}}
+.slot{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.pos{font-family:"Cormorant SC",serif;color:var(--rose);font-size:19px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:20px auto 0;max-width:680px}
+input{flex:1 1 260px;min-height:48px;padding:0 14px;font:18px "Cormorant Garamond",serif;color:var(--ink);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px}
+.scroll{white-space:pre-wrap;margin-top:18px}
+.scroll:empty{display:none}
+.foot{text-align:center;color:#8d7a88;font-style:italic;font-size:14px;padding:0 16px 30px}
+@media(prefers-reduced-motion:reduce){.inner{transition:none}}
+
+.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.chip{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:transparent;color:var(--ink);font:600 16px "Cormorant Garamond",serif;cursor:pointer}
+.chip[aria-pressed=true]{background:rgba(227,168,148,.18);border-color:var(--rose);color:var(--rose)}
+.skyrow{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:22px;align-items:start;margin-top:16px}
+@media(max-width:720px){.skyrow{grid-template-columns:minmax(0,1fr)}}
+#skyMap svg{width:100%;height:auto;display:block}
+.news{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:16px}
+.news a{color:var(--rose);font:600 19px/1.3 "Cormorant Garamond",serif;text-decoration-thickness:1px;text-underline-offset:3px}
+.news p{margin:4px 0 0;font-size:16px}
+.form{display:grid;gap:12px;max-width:520px;margin:0 auto}
+.form label{display:grid;gap:4px;font-weight:600}
+.form input,.form select{min-height:48px;padding:0 12px;font:17px "Cormorant Garamond",serif;color:var(--ink);background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px}
+.form select option{background:#24152d}
+.form .check{display:flex;align-items:center;justify-content:flex-start;gap:10px;font-weight:500}.form .check input{min-height:0;width:22px;height:22px;padding:0;margin:0;flex:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 id="appName">My Sky</h1>
+  <div class="three" id="three"></div>
+</header>
+<nav id="nav">
+  <a href="#today">Today</a><a href="#tonight">Tonight's Sky</a><a href="#news">News</a><a href="#big-three">Big Three</a><a href="#chart">Chart</a><a href="#spread">Spread</a><a href="#setup">Settings</a>
+</nav>
+<main>
+<section id="v-today">
+  <p class="lede" id="todayLine"></p>
+  <div class="dayrow">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+      <button class="card" id="dayCard" aria-label="Turn today's card"></button>
+      <div class="small it" id="dayHint" style="text-align:center">Tap to turn today's card</div>
+    </div>
+    <div class="panel"><h3>Today's sky, on your chart</h3><div class="small" id="moonNow">Reading the sky...</div><ul class="asp" id="aspList"></ul></div>
+  </div>
+  <div class="reading" id="reading"></div>
+</section>
+<section id="v-tonight" hidden>
+  <p class="lede">Where to look, from where you're standing. Edge of the circle is the horizon, the middle is straight overhead.</p>
+  <div class="chips" id="skyMode"><button class="chip" data-v="now" aria-pressed="false">Right now</button><button class="chip" data-v="night" aria-pressed="true">Tonight 9 PM</button><button class="chip" data-v="late" aria-pressed="false">Late 11 PM</button></div>
+  <div class="skyrow">
+    <div><div id="skyMap"></div><div class="chips" style="margin-top:10px"><button class="chip" id="locBtn">Use my location</button><button class="chip" id="eugBtn">Eugene</button></div><p class="small it" style="text-align:center">Showing: <span id="locName"></span></p></div>
+    <div class="panel"><h3>What's up</h3><div class="small" id="skyNote"></div><ul class="asp" id="skyList"></ul><p class="small it">A fist held at arm's length covers about 10° of sky.</p></div>
+  </div>
+</section>
+<section id="v-news" hidden>
+  <p class="lede">Astrology and sky headlines, gathered and summed up every morning.</p>
+  <div id="newsBox"></div>
+</section>
+<section id="v-big-three" hidden>
+  <p class="lede">The three placements that shape how you come across: what drives you, what you need, and the first impression you give.</p>
+  <div class="big" id="bigWrap"></div>
+</section>
+<section id="v-chart" hidden>
+  <p class="lede">Your natal chart, whole sign houses. Inner ring is your birth sky. Outer ring is where the planets are right now.</p>
+  <div class="wheelbox" id="wheel"></div>
+  <div class="panel" style="margin-top:20px;overflow-x:auto"><table><thead><tr><th>Planet</th><th>Sign</th><th class="n">Degree</th><th>House</th></tr></thead><tbody id="ptab"></tbody></table></div>
+  <p class="small it" style="margin-top:12px">Calculated on this device from your saved birth details. Tropical zodiac, whole sign houses.</p>
+</section>
+<section id="v-spread" hidden>
+  <p class="lede">Hold a question in mind, then turn three cards.</p>
+  <div class="ctrl"><button class="btn" id="draw">Shuffle and draw</button></div>
+  <div class="spread" id="spreadBox"></div>
+</section>
+<section id="v-setup" hidden>
+  <p class="lede">Your birth details stay on this device. Nothing is uploaded.</p>
+  <form id="setupForm" class="panel form" autocomplete="off">
+    <label>First name (optional)<input id="fName" maxlength="30"></label>
+    <label>Birth date<input id="fDate" type="date" required></label>
+    <label>Birth time<input id="fTime" type="time"></label>
+    <label class="check"><input id="fNoTime" type="checkbox"> I don't know my birth time</label>
+    <label>Birth city<select id="fCity"></select></label>
+    <div id="custom" hidden class="two"><label>Latitude<input id="fLat" inputmode="decimal"></label><label>Longitude (west is negative)<input id="fLon" inputmode="decimal"></label></div>
+    <label>Time zone at birth<select id="fTz"></select></label>
+    <div class="ctrl" style="justify-content:flex-start;margin-top:8px"><button class="btn" type="submit">Save and show my chart</button><button class="btn" type="button" id="fClear" style="background:transparent">Clear my data</button></div>
+    <p class="small it" id="fMsg" role="status"></p>
+  </form>
+</section>
+</main>
+<p class="foot">Your data stays on your device. Planet positions are real astronomy. What they mean is tradition and poetry.</p>
+<script src="vendor/astronomy.browser.min.js"></script>
+<script type="module">
+import {SIGNS,HOUSE,CARDS,sign,deg,ord,transits,dayKey,dayCard,computeChart,houseOf} from "./core.js";
+import {SUN,MOON,RISING,ELEMENT,ELEMENT_NOTE} from "./bigthree.js";
+{
+const A=window.Astronomy;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const V="\uFE0E";
+const SG=["♈","♉","♊","♋","♌","♍","♎","♏","♐","♑","♒","♓"].map(s=>s+V);
+const PG={Sun:"☉",Moon:"☽",Mercury:"☿",Venus:"♀",Mars:"♂",Jupiter:"♃",Saturn:"♄",Uranus:"♅",Neptune:"♆",Pluto:"♇",Ascendant:"AC",Midheaven:"MC"};
+const RUNS={Sun:"Core drive, purpose",Moon:"Emotional needs, comfort",Mercury:"How you think and talk",Venus:"Love, money, taste",Mars:"Drive, conflict, energy",Jupiter:"Growth, luck, faith",Saturn:"Discipline, limits, mastery",Uranus:"Change, independence",Neptune:"Dreams, intuition",Pluto:"Power, transformation",Ascendant:"First impression, body",Midheaven:"Career, public role"};
+const S='fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
+const dot=(x,y,r=2.6)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor"/>`;
+const rays=(cx,cy,r1,r2,n)=>Array.from({length:n},(_,i)=>{const a=i*2*Math.PI/n;return `<path ${S} d="M${cx+Math.cos(a)*r1} ${cy+Math.sin(a)*r1}L${cx+Math.cos(a)*r2} ${cy+Math.sin(a)*r2}"/>`}).join("");
+const GLYPHS=[
+()=>`<circle ${S} cx="70" cy="34" r="9"/>${rays(70,34,13,18,8)}<path ${S} d="M14 110h44l14 20M40 110V80M40 80l-10 14M40 80l12 10M40 80V66"/><circle ${S} cx="40" cy="60" r="6"/>`,
+()=>`<path ${S} d="M30 54c0-12 18-12 20 0s20 12 20 0-18-12-20 0-20 12-20 0"/><path ${S} d="M50 70v50M42 78l8-8 8 8"/>${dot(50,124)}`,
+()=>`<path ${S} d="M24 30v94M76 30v94M18 30h14M70 30h14M18 124h14M70 124h14"/><path ${S} d="M56 62a14 14 0 1 0 0 22a11 11 0 0 1 0-22z"/>`,
+()=>`<circle ${S} cx="50" cy="56" r="16"/><path ${S} d="M50 72v34M38 92h24"/><path ${S} d="M24 120c8-12 14-12 18 0M58 120c8-12 14-12 18 0"/>`,
+()=>`<path ${S} d="M30 120V62h40v58M24 120h52"/><path ${S} d="M36 62c-12-4-14-20-2-22M64 62c12-4 14-20 2-22"/><path ${S} d="M42 84h16"/>`,
+()=>`<path ${S} d="M50 28v96M38 44h24M34 60h32M30 76h40"/><circle ${S} cx="50" cy="100" r="6"/>`,
+()=>`<circle ${S} cx="40" cy="70" r="18"/><circle ${S} cx="60" cy="70" r="18"/><path ${S} d="M50 36c-4-8-14-4-10 4l10 10 10-10c4-8-6-12-10-4z"/>`,
+()=>`<path ${S} d="M28 58h44v34H28z"/><circle ${S} cx="34" cy="104" r="10"/><circle ${S} cx="66" cy="104" r="10"/><path ${S} d="M50 58V36M42 44l8-8 8 8"/>`,
+()=>`<circle ${S} cx="50" cy="80" r="14"/>${rays(50,80,18,26,12)}<path ${S} d="M36 40c0-8 12-8 14 0s14 8 14 0-12-8-14 0-14 8-14 0"/>`,
+()=>`<path ${S} d="M50 30v14M40 44h20l-4 30H44z"/><path ${S} d="M50 54l3 6-3 6-3-6z"/><path ${S} d="M30 124c10-30 30-30 40 0"/>`,
+()=>`<circle ${S} cx="50" cy="76" r="34"/><circle ${S} cx="50" cy="76" r="8"/>${rays(50,76,8,34,8)}`,
+()=>`<path ${S} d="M50 30v86M34 116h32M22 50h56"/><path ${S} d="M22 50l-8 22h16zM78 50l-8 22h16z"/>`,
+()=>`<path ${S} d="M22 30h56M50 30v34"/><circle ${S} cx="50" cy="104" r="8"/><path ${S} d="M50 64v32M50 64l-12 14M50 64l12 14"/>`,
+()=>`<path ${S} d="M14 104h72"/><path ${S} d="M28 104a22 22 0 0 1 44 0"/>${[200,230,260,290,320,350].map(d=>{const a=d*Math.PI/180;return `<path ${S} d="M${50+Math.cos(a)*28} ${104+Math.sin(a)*28}L${50+Math.cos(a)*36} ${104+Math.sin(a)*36}"/>`}).join("")}<path ${S} d="M50 70c-8-10 0-20 0-30c0 10 8 20 0 30z"/>`,
+()=>`<path ${S} d="M24 56h20l-3 20H27zM56 92h20l-3 20H59z"/><path ${S} d="M40 76c10 4 14 10 22 16"/>${dot(50,40,3)}`,
+()=>`<path ${S} d="M36 120v-26M64 120v-26"/><circle ${S} cx="36" cy="86" r="7"/><circle ${S} cx="64" cy="86" r="7"/><path ${S} d="M36 100c8 6 20 6 28 0"/><path ${S} d="M40 40l10 14 10-14M50 54v10"/>`,
+()=>`<path ${S} d="M38 124V50h24v74M34 50h32l-4-10H38z"/><path ${S} d="M74 22l-12 22h10l-10 20"/><path ${S} d="M46 70h8v10h-8z"/>`,
+()=>`<path ${S} d="M50 30l5 16h17l-14 10 5 16-13-10-13 10 5-16-14-10h17z"/><path ${S} d="M20 112c10-6 20 6 30 0s20 6 30 0"/>`,
+()=>`<path ${S} d="M58 30a16 16 0 1 0 0 28a13 13 0 0 1 0-28z"/><path ${S} d="M20 124V84h12v40M68 124V84h12v40M50 124c-4-12 4-20 0-32"/>`,
+()=>`<circle ${S} cx="50" cy="66" r="18"/>${rays(50,66,24,34,12)}<path ${S} d="M20 120h60"/>`,
+()=>`<path ${S} d="M28 44l40-12v24L28 46z"/><path ${S} d="M28 40v8"/><path ${S} d="M30 120v-20M50 120v-26M70 120v-20"/>`,
+()=>`<ellipse ${S} cx="50" cy="76" rx="24" ry="38"/>${dot(20,32)}${dot(80,32)}${dot(20,120)}${dot(80,120)}`
+];
+
+const DECK=CARDS.map((c,i)=>[c[0],c[1],c[2],GLYPHS[i]]);
+const roman=n=>["0","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII","XVIII","XIX","XX","XXI"][n];
+const back=()=>`<svg viewBox="0 0 100 152" aria-hidden="true"><defs><pattern id="pp" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#2a1733"/><path d="M0 0h10v10" fill="none" stroke="#e3a894" stroke-opacity=".22"/></pattern></defs>
+<rect width="100" height="152" fill="url(#pp)"/><rect x="6" y="6" width="88" height="140" rx="7" fill="none" stroke="#e3a894" stroke-width="1.2"/>
+<g fill="none" stroke="#e3a894" stroke-width="1.3"><circle cx="50" cy="76" r="22"/><circle cx="50" cy="76" r="15"/></g>
+<path d="M50 64l3.5 8.5 8.5 3.5-8.5 3.5-3.5 8.5-3.5-8.5-8.5-3.5 8.5-3.5z" fill="#e3a894"/>
+<g fill="#e3a894">${[0,1,2,3,4,5,6,7].map(i=>{const a=i*Math.PI/4;return `<circle cx="${50+Math.cos(a)*30}" cy="${76+Math.sin(a)*30}" r="1.4"/>`}).join("")}</g></svg>`;
+const front=i=>{const c=DECK[i];return `<svg viewBox="0 0 100 152" role="img" aria-label="${esc(c[0])}"><rect x="5" y="5" width="90" height="142" rx="6" fill="none" stroke="#6a3a5a" stroke-width="1.4"/>
+<text x="50" y="20" text-anchor="middle" font-family="Cormorant SC,serif" font-size="9" fill="#6a3a5a">${roman(i)}</text>
+<g class="art" color="#3a2033" transform="translate(5,14) scale(.9)">${c[3]()}</g>
+<path d="M14 128h72" stroke="#6a3a5a" stroke-width=".8"/><text x="50" y="140" text-anchor="middle" font-family="Cormorant SC,serif" font-size="${c[0].length>15?7:8}" fill="#3a2033">${esc(c[0])}</text></svg>`};
+const cardHTML=(i,rev)=>`<div class="inner"><div class="face">${back()}</div><div class="face front">${front(i)}</div></div>`;
+
+
+const VIEWS=["today","tonight","news","big-three","chart","spread","setup"];
+function route(){const h=(location.hash||"#today").slice(1);const v=VIEWS.includes(h)?h:"today";VIEWS.forEach(x=>$("v-"+x).hidden=x!==v);
+  document.querySelectorAll("#nav a").forEach(a=>{if(a.getAttribute("href")==="#"+v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});if(v==="tonight")renderSky();}
+addEventListener("hashchange",route);
+/* ---------- chart from saved birth info ---------- */
+let BIRTH=null,CHART=null;
+try{BIRTH=JSON.parse(localStorage.getItem("sky-birth")||"null")}catch(e){}
+function loadChart(){CHART=BIRTH?computeChart(A,BIRTH):null;}
+const H=l=>CHART?houseOf(CHART,l):0;
+function renderHeader(){
+  const nm=BIRTH&&BIRTH.name?`${BIRTH.name}'s Sky`:"My Sky";$("appName").textContent=nm;document.title=nm;
+  if(!CHART){$("three").innerHTML=`<span>Add your birth details to see your chart</span>`;return}
+  const p=CHART.pos;
+  $("three").innerHTML=`<span><b>Sun</b> ${SIGNS[sign(p.Sun)]}</span><span><b>Moon</b> ${SIGNS[sign(p.Moon)]}</span>${p.Ascendant!=null?`<span><b>Rising</b> ${SIGNS[sign(p.Ascendant)]}</span>`:""}`;
+}
+
+/* ---------- big three ---------- */
+const glyphSVG=g=>`<svg class="glyph" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" fill="none" stroke="#e3a894" stroke-width="1.5"/><circle cx="60" cy="60" r="46" fill="rgba(227,168,148,.08)" stroke="#e3a894" stroke-opacity=".4"/><text x="60" y="76" text-anchor="middle" font-size="46" fill="#e3a894" font-family="Segoe UI Symbol,Noto Sans Symbols 2,Apple Symbols,serif">${g}</text></svg>`;
+function renderBig(){
+  if(!CHART){$("bigWrap").innerHTML=`<p class="lede">Add your birth details first. <a href="#setup" style="color:var(--rose)">Go to settings</a></p>`;return}
+  const p=CHART.pos;
+  const items=[["Sun",SUN,"What drives you"],["Moon",MOON,"What you need to feel okay"]];
+  if(p.Ascendant!=null)items.push(["Ascendant",RISING,"How people see you first"]);
+  const card=([k,tbl,role])=>{const sg=sign(p[k]);const t=tbl[sg];const label=k==="Ascendant"?`${SIGNS[sg]} Rising`:`${k} in ${SIGNS[sg]}`;
+    return `<article class="bigcard">${glyphSVG(SG[sg])}<div><h2>${label}</h2><div class="role">${role} · ${deg(p[k])} ${SIGNS[sg]}, ${ord(H(p[k]))} house of ${HOUSE[H(p[k])-1]}</div><p>${t.b}</p><h3 style="font-size:20px;color:var(--sage);margin-top:10px">How it shows up</h3><ul>${t.s.map(x=>`<li>${x}</li>`).join("")}</ul></div></article>`};
+  const els=items.map(([k])=>ELEMENT[sign(p[k])%4]);
+  const blend=`<article class="blend"><h2>The ${items.length===3?"three":"two"} together</h2><p>${items.map(([k],i)=>`${k==="Ascendant"?"Rising":k} in a ${els[i]} sign brings ${ELEMENT_NOTE[els[i]]}`).join("; ")}.</p><p>${new Set(els).size===1?`All ${els[0]}: what you show, feel and want line up, which makes you very clear and very consistent.`:`The mix is the point. When ${items.map(([k])=>k==="Ascendant"?"your rising":`your ${k}`).join(", ").replace(/, ([^,]*)$/," and $1")} all get a vote, you're at your best.`}</p>${CHART.timeKnown?"":`<p class="small it">Birth time not entered, so rising sign and houses are approximate (houses counted from your Sun sign).</p>`}</article>`;
+  $("bigWrap").innerHTML=items.map(card).join("")+blend;
+}
+
+/* ---------- chart table + wheel ---------- */
+function renderTable(){
+  if(!CHART){$("ptab").innerHTML="";return}
+  $("ptab").innerHTML=Object.keys(CHART.pos).map(k=>{const l=CHART.pos[k];return `<tr><td><span class="sym">${PG[k]}${k.length>4&&PG[k].length<3?V:""}</span> ${k}${CHART.rx[k]?" ℞":""}<div class="small">${RUNS[k]}</div></td><td><span class="sym">${SG[sign(l)]}</span> ${SIGNS[sign(l)]}</td><td class="n">${deg(l)}</td><td>${ord(H(l))}, ${HOUSE[H(l)-1]}</td></tr>`}).join("");
+}
+function wheel(trans){
+  if(!CHART){$("wheel").innerHTML=`<p class="lede">Add your birth details to draw your chart.</p>`;return}
+  const C=280,R1=262,R2=222,R3=186,R4=120;
+  const asc=CHART.pos.Ascendant!=null?CHART.pos.Ascendant:CHART.ascSign*30;
+  const pt=(lon,r)=>{const a=Math.PI+(lon-asc)*Math.PI/180;return [C+Math.cos(a)*r,C-Math.sin(a)*r]};
+  let s=`<svg viewBox="0 0 560 560" role="img" aria-label="Natal chart wheel"><circle cx="${C}" cy="${C}" r="${R1}" fill="rgba(255,255,255,.03)" stroke="#e3a894" stroke-opacity=".6"/><circle cx="${C}" cy="${C}" r="${R2}" fill="none" stroke="#e3a894" stroke-opacity=".5"/><circle cx="${C}" cy="${C}" r="${R3}" fill="none" stroke="#e3a894" stroke-opacity=".3"/><circle cx="${C}" cy="${C}" r="${R4}" fill="rgba(0,0,0,.18)" stroke="#e3a894" stroke-opacity=".3"/>`;
+  for(let i=0;i<12;i++){const l=i*30;const[a,b]=pt(l,R4),[c,d]=pt(l,R1);s+=`<path d="M${a} ${b}L${c} ${d}" stroke="#e3a894" stroke-opacity=".28"/>`;const[x,y]=pt(l+15,(R1+R2)/2);s+=`<text x="${x}" y="${y+9}" text-anchor="middle" font-size="26" fill="${i===CHART.ascSign?"#9fb59a":"#e3a894"}" font-family="Segoe UI Symbol,Noto Sans Symbols 2,Apple Symbols,serif">${SG[i]}</text>`;
+    const hn=((i-CHART.ascSign+12)%12)+1;const[hx,hy]=pt(l+15,R4-14);s+=`<text x="${hx}" y="${hy+4}" text-anchor="middle" font-size="14" fill="#bba8b4">${hn}</text>`}
+  if(CHART.pos.Ascendant!=null){const[ax,ay]=pt(asc,R1+8),[mx,my]=pt(CHART.pos.Midheaven,R1+8);
+    s+=`<path d="M${pt(asc,R4)}L${ax} ${ay}" stroke="#9fb59a" stroke-width="2"/><path d="M${pt(CHART.pos.Midheaven,R4)}L${mx} ${my}" stroke="#9fb59a" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${ax}" y="${ay}" dx="-14" dy="4" text-anchor="end" font-size="16" fill="#9fb59a">AC</text>`;}
+  const place=(set,r,col,size)=>{const used=[];Object.entries(set).forEach(([k,l])=>{if(k==="Ascendant"||k==="Midheaven")return;let ll=l;while(used.some(u=>Math.abs(((ll-u+540)%360)-180)>171))ll+=8;used.push(ll);const[x,y]=pt(ll,r);const[tx,ty]=pt(l,r+(r>R3?-18:18));s+=`<path d="M${x} ${y}L${tx} ${ty}" stroke="${col}" stroke-opacity=".35"/><text x="${x}" y="${y+size/3}" text-anchor="middle" font-size="${size}" fill="${col}" font-family="Segoe UI Symbol,Noto Sans Symbols 2,Apple Symbols,serif">${PG[k]}${V}</text>`});};
+  if(trans)(trans.aspects||[]).slice(0,8).forEach(a=>{const[x1,y1]=pt(a.tl,R4),[x2,y2]=pt(a.nl,R4);s+=`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${a.hard?"#e3a894":"#9fb59a"}" stroke-opacity=".55"/>`});
+  place(CHART.pos,R3-26,"#f1e6d6",26);
+  if(trans)place(trans.pos,R2-17,"#9fb59a",20);
+  $("wheel").innerHTML=s+`</svg>`;
+}
+
+/* ---------- settings ---------- */
+const CITIES=[["Eugene, OR",44.0521,-123.0868,"America/Los_Angeles"],["Springfield, OR",44.0462,-123.022,"America/Los_Angeles"],["Portland, OR",45.5152,-122.6784,"America/Los_Angeles"],["Salem, OR",44.9429,-123.0351,"America/Los_Angeles"],["Corvallis, OR",44.5646,-123.262,"America/Los_Angeles"],["Bend, OR",44.0582,-121.3153,"America/Los_Angeles"],["Medford, OR",42.3265,-122.8756,"America/Los_Angeles"],["Roseburg, OR",43.2165,-123.3417,"America/Los_Angeles"],["Seattle, WA",47.6062,-122.3321,"America/Los_Angeles"],["San Francisco, CA",37.7749,-122.4194,"America/Los_Angeles"],["Los Angeles, CA",34.0522,-118.2437,"America/Los_Angeles"],["Boise, ID",43.615,-116.2023,"America/Boise"],["Phoenix, AZ",33.4484,-112.074,"America/Phoenix"],["Denver, CO",39.7392,-104.9903,"America/Denver"],["Dallas, TX",32.7767,-96.797,"America/Chicago"],["Chicago, IL",41.8781,-87.6298,"America/Chicago"],["Atlanta, GA",33.749,-84.388,"America/New_York"],["New York, NY",40.7128,-74.006,"America/New_York"],["Anchorage, AK",61.2181,-149.9003,"America/Anchorage"],["Honolulu, HI",21.3069,-157.8583,"Pacific/Honolulu"]];
+$("fCity").innerHTML=CITIES.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join("")+`<option value="custom">Somewhere else (enter coordinates)</option>`;
+const TZS=["America/Los_Angeles","America/Boise","America/Phoenix","America/Denver","America/Chicago","America/New_York","America/Anchorage","Pacific/Honolulu","Europe/London","Europe/Paris","Asia/Tokyo","Australia/Sydney"];
+$("fTz").innerHTML=TZS.map(t=>`<option>${t}</option>`).join("");
+function fillForm(){if(!BIRTH)return;$("fName").value=BIRTH.name||"";$("fDate").value=BIRTH.date;$("fTime").value=BIRTH.time||"";$("fNoTime").checked=BIRTH.timeKnown===false;
+  const ci=CITIES.findIndex(c=>c[0]===BIRTH.place);$("fCity").value=ci>=0?ci:"custom";$("fLat").value=BIRTH.lat;$("fLon").value=BIRTH.lon;$("fTz").value=BIRTH.tz;$("custom").hidden=ci>=0;}
+$("fCity").addEventListener("change",()=>{const v=$("fCity").value;$("custom").hidden=v!=="custom";if(v!=="custom"){const c=CITIES[+v];$("fLat").value=c[1];$("fLon").value=c[2];$("fTz").value=c[3]}});
+$("setupForm").addEventListener("submit",e=>{e.preventDefault();
+  const v=$("fCity").value;const date=$("fDate").value;if(!date){$("fMsg").textContent="Add your birth date.";return}
+  const lat=parseFloat($("fLat").value),lon=parseFloat($("fLon").value);if(isNaN(lat)||isNaN(lon)){$("fMsg").textContent="Pick a city or enter coordinates.";return}
+  const noTime=$("fNoTime").checked||!$("fTime").value;
+  BIRTH={name:$("fName").value.trim().slice(0,30),date,time:$("fTime").value||"12:00",timeKnown:!noTime,tz:$("fTz").value,lat,lon,place:v==="custom"?"":CITIES[+v][0]};
+  try{localStorage.setItem("sky-birth",JSON.stringify(BIRTH))}catch(err){}
+  loadChart();refreshAll();$("fMsg").textContent="Saved on this device only.";location.hash="big-three";});
+$("fClear").addEventListener("click",()=>{try{localStorage.removeItem("sky-birth");localStorage.removeItem("sky-loc")}catch(e){}BIRTH=null;CHART=null;$("setupForm").reset();refreshAll();$("fMsg").textContent="Cleared from this device."});
+$("fCity").dispatchEvent(new Event("change"));
+loadChart();fillForm();
+
+/* ---------- today ---------- */
+const MEAN={conjunct:"merges with",sextile:"opens a door for",square:"pushes against",trine:"flows easily with",opposite:"pulls opposite"};
+const TONE={conjunct:"Things in this area get loud and personal today.",sextile:"An easy opening here if you reach for it.",square:"Friction here. Use it as fuel, not a fight.",trine:"This flows. Lean in.",opposite:"Someone or something on the other side asks for balance."};
+const AREA={Sun:"your sense of purpose",Moon:"your mood and needs",Mercury:"how you think and communicate",Venus:"money, love and taste",Mars:"your drive and patience",Jupiter:"growth and big-picture plans",Saturn:"structure and responsibility",Uranus:"your appetite for change",Neptune:"intuition and imagination",Pluto:"power dynamics",Ascendant:"how you come across",Midheaven:"career and reputation"};
+let T=null,DATA=null;
+const now=new Date();const KEY=dayKey(now);const day=dayCard(KEY);
+const aiOK=()=>DATA&&DATA.date===KEY&&DATA.reading&&CHART&&DATA.chartId===CHART.id;
+function renderToday(){
+  $("todayLine").textContent=`${now.toLocaleDateString([], {weekday:"long",month:"long",day:"numeric"})}. Your card, today's sky against your birth sky, and a reading from both.`;
+  try{T=transits(A,now,CHART)}catch(e){T=null}
+  if(!T){$("moonNow").textContent="Sky math didn't load. Check your connection and reopen.";return}
+  const rx=Object.keys(T.rx).filter(k=>T.rx[k]);
+  $("moonNow").textContent=`${T.phase} in ${SIGNS[sign(T.pos.Moon)]}${CHART?`, in your ${ord(H(T.pos.Moon))} house of ${HOUSE[H(T.pos.Moon)-1]}`:""}. Sun in ${SIGNS[sign(T.pos.Sun)]}.${rx.length?" Retrograde: "+rx.join(", ")+".":""}`;
+  $("aspList").innerHTML=T.aspects.slice(0,6).map(a=>`<li><span class="g">${PG[a.t]}${V} ${a.g}${V} ${PG[a.n]}${a.n.length>4&&PG[a.n].length<3?V:""}</span><span class="d">Today's ${a.t} ${MEAN[a.name]} your ${a.n==="Ascendant"?"Rising":a.n} <span class="small">(${a.name}, ${a.o.toFixed(1)}° orb)</span></span></li>`).join("")||`<li class="small">${CHART?"A quiet sky for you today.":"Add your birth details in Settings to see how today's sky hits your chart."}</li>`;
+  wheel(T);
+}
+function templateReading(){
+  const c=DECK[day.i];const top=(T&&T.aspects)||[];
+  const pick=f=>top.find(f);
+  const line=a=>a?`${a.t} ${MEAN[a.name]} ${AREA[a.n]}. ${TONE[a.name]}`:"";
+  return {theme:`${c[0]}${day.rev?" reversed":""}: ${day.rev?c[2]:c[1]}`,
+    work:line(pick(a=>["Midheaven","Sun","Saturn","Mercury"].includes(a.n)))||"No big hits to your work points. A good day to grind through the list.",
+    body:line(pick(a=>["Mars","Ascendant","Moon"].includes(a.n)))||"Energy is steady. Keep your usual workout.",
+    home:T?`The Moon is in ${SIGNS[sign(T.pos.Moon)]}${CHART?`, lighting up your ${ord(H(T.pos.Moon))} house of ${HOUSE[H(T.pos.Moon)-1]}`:""}.`:"",
+    money:line(pick(a=>["Venus","Jupiter","Pluto"].includes(a.n)))||"Nothing loud around money today. Review, don't rush.",
+    action:day.rev?"Pick the one stuck thing and move it an inch.":"Act on the card: do the thing it names before noon.",auto:true};
+}
+function renderReading(r){
+  const sec=(h,t,cls="")=>t?`<div class="panel ${cls}"><h3>${h}</h3><p>${esc(t)}</p></div>`:"";
+  $("reading").innerHTML=`<div class="theme">${esc(r.theme||"")}</div><div class="rgrid">${sec("Work and goals",r.work)}${sec("Body and energy",r.body)}${sec("Home and heart",r.home)}${sec("Money and deals",r.money)}</div>${sec("One thing to do today",r.action,"do")}${r.auto?`<p class="small it" style="text-align:center">Quick reading from today's transits. A fuller written reading shows here when the owner's morning update is set up.</p>`:""}`;
+}
+$("dayCard").innerHTML=cardHTML(day.i);if(day.rev)$("dayCard").classList.add("rev");
+$("dayCard").addEventListener("click",()=>{const b=$("dayCard");if(b.classList.contains("open"))return;b.classList.add("open");
+  const c=DECK[day.i];setTimeout(()=>{$("dayHint").innerHTML=`<b style="color:var(--rose);font-style:normal;font-size:20px">${esc(c[0])}</b>${day.rev?" · reversed":""}<br>${esc(day.rev?c[2]:c[1])}`;
+  renderReading(aiOK()?DATA.reading:templateReading())},450)});
+
+/* ---------- tonight's sky ---------- */
+const EUGENE={lat:44.0521,lon:-123.0868,name:"Eugene, OR"}; // default viewing spot until location is allowed
+let LOC=(()=>{try{return JSON.parse(localStorage.getItem("sky-loc"))||EUGENE}catch(e){return EUGENE}})();
+const DIRS=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+const DIRW={N:"north",NNE:"north-northeast",NE:"northeast",ENE:"east-northeast",E:"east",ESE:"east-southeast",SE:"southeast",SSE:"south-southeast",S:"south",SSW:"south-southwest",SW:"southwest",WSW:"west-southwest",W:"west",WNW:"west-northwest",NW:"northwest",NNW:"north-northwest"};
+const SKYB=["Moon","Venus","Jupiter","Mars","Saturn","Mercury","Uranus","Neptune"];
+const fist=a=>Math.max(1,Math.round(a/10));
+function skyAt(date){
+  const ob=new A.Observer(LOC.lat,LOC.lon,0);
+  const hz=b=>{const eq=A.Equator(b,date,ob,true,true);return A.Horizon(date,ob,eq.ra,eq.dec,"normal")};
+  const sunAlt=hz("Sun").altitude;
+  const list=SKYB.map(b=>{const h=hz(b);let mag=null;try{mag=A.Illumination(b,date).mag}catch(e){}return {b,alt:h.altitude,az:h.azimuth,mag,dir:DIRS[Math.round(h.azimuth/22.5)%16]}});
+  return {sunAlt,list:list.sort((a,b)=>(a.mag??9)-(b.mag??9))};
+}
+function tonightDate(mode){const d=new Date();if(mode==="now")return d;const t=new Date(d);t.setHours(mode==="late"?23:21,0,0,0);return t<d?d:t}
+function renderSky(){
+  const mode=document.querySelector("#skyMode .chip[aria-pressed=true]")?.dataset.v||"night";
+  const date=tonightDate(mode);const S=skyAt(date);
+  $("locName").textContent=LOC.name;
+  const dark=S.sunAlt<-12,dusk=S.sunAlt<-4;
+  $("skyNote").textContent=`${date.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}: ${dark?"dark sky":dusk?"twilight, brightest objects only":"the Sun is up, so only the Moon and maybe Venus show"}.`;
+  const up=S.list.filter(o=>o.alt>3);
+  const naked=o=>!["Uranus","Neptune"].includes(o.b);
+  // compass plot
+  const W=320,C=160,R=140;
+  const pt=(az,alt)=>{const r=R*(1-Math.max(0,alt)/90);const a=(az-90)*Math.PI/180;return [C+Math.cos(a)*r,C+Math.sin(a)*r]};
+  let s=`<svg viewBox="0 0 ${W} ${W}" role="img" aria-label="Sky map, horizon at the edge, straight up in the middle"><circle cx="${C}" cy="${C}" r="${R}" fill="rgba(0,0,0,.25)" stroke="#e3a894" stroke-opacity=".6"/>`;
+  [30,60].forEach(a=>s+=`<circle cx="${C}" cy="${C}" r="${R*(1-a/90)}" fill="none" stroke="#e3a894" stroke-opacity=".2" stroke-dasharray="3 4"/>`);
+  [["N",0],["E",90],["S",180],["W",270]].forEach(([l,az])=>{const[x,y]=pt(az,-6);s+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" fill="#e3a894">${l}</text>`});
+  const labs=[];up.forEach(o=>{const[x,y]=pt(o.az,o.alt);const r=o.b==="Moon"?9:Math.max(3,7-(o.mag??5));let ly=y-r-5;if(labs.some(([lx,yy])=>Math.abs(lx-x)<44&&Math.abs(yy-ly)<14))ly=y+r+14;labs.push([x,ly]);s+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${o.b==="Moon"?"#f1e6d6":naked(o)?"#e3a894":"#9fb59a"}"/><text x="${x}" y="${ly}" text-anchor="middle" font-size="12" fill="#f1e6d6">${o.b}</text>`});
+  s+=`<text x="${C}" y="${C+4}" text-anchor="middle" font-size="10" fill="#bba8b4">overhead</text></svg>`;
+  $("skyMap").innerHTML=s;
+  $("skyList").innerHTML=up.length?up.map(o=>`<li><span class="g">${PG[o.b]}${V}</span><span class="d"><b>${o.b}</b>: face ${DIRW[o.dir]}, about ${Math.round(o.alt)}° up (${fist(o.alt)} fist${fist(o.alt)>1?"s":""} above the horizon at arm's length).${o.mag!=null?` <span class="small">Brightness ${o.mag.toFixed(1)}${o.mag<0?", very bright":o.mag<2?", easy to spot":o.mag<6?", faint":", needs binoculars or a telescope"}.</span>`:""}</span></li>`).join(""):`<li class="small">Nothing bright above the horizon right now. Try another time.</li>`;
+}
+$("skyMode").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;$("skyMode").querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c===b));renderSky()});
+$("locBtn").addEventListener("click",()=>{if(!navigator.geolocation){$("skyNote").textContent="Location isn't available in this browser.";return}
+  $("locBtn").textContent="Finding you...";navigator.geolocation.getCurrentPosition(p=>{LOC={lat:p.coords.latitude,lon:p.coords.longitude,name:`${p.coords.latitude.toFixed(2)}°, ${p.coords.longitude.toFixed(2)}°`};try{localStorage.setItem("sky-loc",JSON.stringify(LOC))}catch(e){}$("locBtn").textContent="Use my location";renderSky()},
+  ()=>{$("locBtn").textContent="Use my location";$("skyNote").textContent="Location was blocked, so this shows Eugene."},{timeout:10000})});
+$("eugBtn").addEventListener("click",()=>{LOC=EUGENE;try{localStorage.setItem("sky-loc",JSON.stringify(LOC))}catch(e){}renderSky()});
+
+/* ---------- news ---------- */
+function renderNews(){
+  if(!DATA){$("newsBox").innerHTML=`<p class="small it">No news file yet. It appears after the first morning update runs.</p>`;return}
+  const items=DATA.news||[];
+  $("newsBox").innerHTML=(DATA.digest?`<div class="panel do"><h3>This week, in short</h3><p>${esc(DATA.digest)}</p></div>`:"")+
+   (items.length?`<ul class="news">${items.map(n=>`<li><a href="${n.link.startsWith("https://")?esc(n.link):"#"}" target="_blank" rel="noopener">${esc(n.title)}</a><div class="small">${esc(n.source)} · ${esc(new Date(n.date).toLocaleDateString([], {month:"short",day:"numeric"}))}</div><p>${esc(n.summary)}</p></li>`).join("")}</ul>`:`<p class="small it">No fresh headlines this morning.</p>`)+
+   `<p class="small it">Updated ${esc(new Date(DATA.generated).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))}.</p>`;
+}
+
+/* ---------- spread ---------- */
+const POS=["What's behind you","Where you stand","What's coming"];let hand=[];
+function deal(){const idx=[...DECK.keys()];for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
+  hand=idx.slice(0,3).map(i=>({i,rev:Math.random()<.28,open:false}));
+  $("spreadBox").innerHTML=hand.map((h,k)=>`<div class="slot"><div class="pos">${POS[k]}</div><button class="card ${h.rev?"rev":""}" data-k="${k}" aria-label="Turn card ${k+1}">${cardHTML(h.i)}</button><div id="sr${k}" class="small it">Tap to turn</div></div>`).join("");}
+$("spreadBox").addEventListener("click",e=>{const b=e.target.closest(".card");if(!b)return;const k=+b.dataset.k,h=hand[k];if(h.open)return;h.open=true;b.classList.add("open");
+  const c=DECK[h.i];setTimeout(()=>{$("sr"+k).innerHTML=`<b style="color:var(--rose);font-style:normal;font-size:19px">${esc(c[0])}</b>${h.rev?" · reversed":""}<br><span style="font-style:normal;color:var(--ink);font-size:16px">${esc(h.rev?c[2]:c[1])}</span>`},450)});
+$("draw").addEventListener("click",deal);deal();
+
+/* ---------- boot ---------- */
+function refreshAll(){renderHeader();renderBig();renderTable();renderToday();}
+refreshAll();if(!CHART&&!location.hash)location.hash="setup";route();
+fetch("data/today.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{DATA=d;renderNews();if(aiOK()&&$("dayCard").classList.contains("open"))renderReading(DATA.reading)}).catch(()=>renderNews());
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+
+</script>
+</body>
+</html>
